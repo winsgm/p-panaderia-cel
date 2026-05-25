@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Productos — Panadería Don Freddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FDF6E3;--warm-brown:#6B3A1F;--golden:#D4A017;--rust:#C0522B;--dark:#2C1810;--light-tan:#F5E6C8;--green:#27ae60;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--cream);color:var(--dark);}
+
+.layout{display:flex;gap:0;padding-top:64px;min-height:100vh;}
+.products-panel{flex:1;padding:28px;overflow-y:auto; padding-right: 400px;} /* Espacio fijo para el carro en PC */
+.cart-panel{width:380px;background:white;border-left:2px solid var(--light-tan);display:flex;flex-direction:column;position:fixed;right:0;top:64px;bottom:0;overflow-y:auto;z-index:90;}
+
+.section-title{font-family:'Playfair Display',serif;font-size:26px;font-weight:900;margin-bottom:6px;}
+.filter-bar{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.filter-btn{padding:8px 16px;border-radius:20px;border:2px solid var(--light-tan);background:white;cursor:pointer;font-size:13px;font-weight:600;font-family:'Nunito',sans-serif;transition:all 0.2s;color:var(--dark);}
+.filter-btn.active,.filter-btn:hover{border-color:var(--golden);background:var(--golden);color:var(--dark);}
+
+.products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;}
+.product-card{background:white;border-radius:14px;padding:18px;cursor:pointer;box-shadow:0 2px 12px rgba(44,24,16,0.08);border:2px solid transparent;transition:all 0.2s;text-align:center;}
+.product-card:hover{border-color:var(--golden);transform:translateY(-3px);box-shadow:0 8px 24px rgba(44,24,16,0.15);}
+.product-emoji{font-size:44px;margin-bottom:8px;}
+.product-name{font-weight:700;font-size:14px;margin-bottom:4px;}
+.product-cat{font-size:11px;color:#888;margin-bottom:8px;}
+.product-price{font-size:18px;font-weight:900;color:var(--warm-brown);}
+.product-stock{font-size:11px;color:#aaa;margin-top:2px;}
+
+/* Cart */
+.cart-header{padding:20px;border-bottom:2px solid var(--light-tan);}
+.cart-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;display:flex;justify-content:space-between;align-items:center;}
+.cart-items{flex:1;padding:16px;overflow-y:auto;}
+.cart-empty{text-align:center;padding:40px;color:#aaa;}
+.cart-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--cream);}
+.cart-item-emoji{font-size:28px;flex-shrink:0;}
+.cart-item-info{flex:1;}
+.cart-item-name{font-size:13px;font-weight:700;}
+.cart-item-price{font-size:12px;color:var(--warm-brown);font-weight:600;}
+.qty-controls{display:flex;align-items:center;gap:6px;}
+.qty-btn{width:26px;height:26px;border-radius:6px;border:none;background:var(--light-tan);color:var(--dark);font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.qty-btn:hover{background:var(--golden);}
+.qty-num{min-width:24px;text-align:center;font-weight:700;font-size:14px;}
+.btn-remove{background:none;border:none;color:#ccc;cursor:pointer;font-size:16px;padding:0 4px;}
+.btn-remove:hover{color:var(--rust);}
+.cart-footer{padding:20px;border-top:2px solid var(--light-tan);}
+.cart-total{display:flex;justify-content:space-between;font-size:18px;font-weight:900;color:var(--dark);margin-bottom:16px;}
+/* Cliente selector */
+.cliente-select{width:100%;padding:12px;border:2px solid var(--light-tan);border-radius:10px;font-size:14px;font-family:'Nunito',sans-serif;margin-bottom:12px;background:white;color:var(--dark);}
+.cliente-select:focus{outline:none;border-color:var(--golden);}
+
+/* Pago modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:20px;padding:32px;max-width:400px;width:90%;animation:modalIn 0.3s ease;}
+@keyframes modalIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-title{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;margin-bottom:24px;text-align:center;}
+.pago-options{display:flex;flex-direction:column;gap:12px;margin-bottom:24px;}
+.pago-btn{padding:18px;border:2px solid var(--light-tan);border-radius:12px;background:white;cursor:pointer;font-size:15px;font-weight:700;font-family:'Nunito',sans-serif;display:flex;align-items:center;gap:14px;transition:all 0.2s;color:var(--dark);}
+.pago-btn:hover,.pago-btn.selected{border-color:var(--golden);background:rgba(212,160,23,0.08);}
+.pago-icon{font-size:28px;}
+.btn-confirmar{width:100%;padding:16px;background:linear-gradient(135deg,var(--warm-brown),var(--rust));color:white;border:none;border-radius:12px;font-size:15px;font-weight:700;font-family:'Nunito',sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(107,58,31,0.3);}
+.btn-confirmar:disabled{opacity:0.5;cursor:not-allowed;}
+.btn-cancelar{width:100%;padding:12px;background:none;border:none;color:#888;font-size:14px;cursor:pointer;margin-top:8px;font-family:'Nunito',sans-serif;}
+.success-toast{position:fixed;top:20px;right:20px;background:var(--green);color:white;padding:16px 24px;border-radius:12px;font-weight:700;font-size:14px;z-index:999;opacity:0;transition:opacity 0.3s;box-shadow:0 8px 24px rgba(0,0,0,0.2);}
+.success-toast.show{opacity:1;}
+
+/* Elementos móviles ocultos por defecto */
+.btn-cart-floating { display: none; }
+.close-cart-mobile { display: none; }
+
+/* ================= COMPORTAMIENTO MÓVIL ================= */
+@media (max-width: 900px) {
+  .layout { padding-top: 0; padding-bottom: 60px; }
+  .products-panel { padding: 16px; padding-right: 16px; }
+  
+  /* El carrito se superpone de abajo hacia arriba */
+  .cart-panel {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 60px;
+    width: 100%; border-left: none;
+    transform: translateY(100%);
+    transition: transform 0.3s ease-in-out;
+    z-index: 150;
+  }
+  .cart-panel.open { transform: translateY(0); }
+  .close-cart-mobile { display: inline-block; background: var(--light-tan); border: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+  /* Mostrar Botón Flotante */
+  .btn-cart-floating {
+    display: flex; position: fixed; bottom: 80px; right: 20px;
+    background: linear-gradient(135deg, var(--warm-brown), var(--rust));
+    color: white; border: none; width: 60px; height: 60px; border-radius: 50%;
+    justify-content: center; align-items: center; font-size: 24px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 100; cursor: pointer;
+  }
+  .cart-badge {
+    position: absolute; top: -5px; right: -5px; background: var(--golden); color: var(--dark);
+    font-size: 11px; font-weight: 900; width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; border: 2px solid white;
+  }
+  .products-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 12px; }
+  .product-card { padding: 12px; }
+  .product-emoji { font-size: 36px; }
+}
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<div id="navbar-container"></div>
+<div class="layout">
+  <div class="products-panel">
+    <div class="section-title">🛒 Registrar Pedido</div>
+    <p style="color:#888;font-size:13px;margin-bottom:20px;">Selecciona productos para agregar al carrito</p>
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="products-grid" id="productsGrid"></div>
+  </div>
+  
+  <div class="cart-panel">
+    <div class="cart-header">
+      <div class="cart-title">
+        <span>🧾 Pedido</span>
+        <button class="close-cart-mobile" onclick="toggleCartMobile(false)">✕ Cerrar</button>
+      </div>
+      <div style="margin-top:12px;">
+        <select class="cliente-select" id="clienteSelect">
+          <option value="">— Seleccionar cliente —</option>
+        </select>
+        <div style="font-size:11px;color:#888;text-align:center;">¿Cliente nuevo? <a href="clientes.html" style="color:var(--golden);font-weight:700;">Registrarlo aquí</a></div>
+      </div>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <div class="cart-empty">🍞<br><br>El carrito está vacío<br><small>Haz clic en un producto para agregarlo</small></div>
+    </div>
+    <div class="cart-footer" id="cartFooter" style="display:none;">
+      <div class="cart-total"><span>TOTAL</span><span id="cartTotal">Bs. 0.00</span></div>
+      <button class="btn-confirmar" onclick="abrirModalPago()" id="btnPagar">💳 Registrar Pedido</button>
+      <button class="btn-cancelar" onclick="limpiarCarrito()">🗑️ Limpiar carrito</button>
+    </div>
+  </div>
+</div>
+
+<button class="btn-cart-floating" onclick="toggleCartMobile(true)">
+  🛒
+  <div class="cart-badge" id="mobileCartBadge">0</div>
+</button>
+
+<div class="modal-overlay" id="modalPago">
+  <div class="modal">
+    <div class="modal-title">💳 Forma de Pago</div>
+    <div style="background:var(--cream);border-radius:10px;padding:14px;margin-bottom:20px;text-align:center;">
+      <div style="font-size:13px;color:#888;margin-bottom:4px;">Total a cobrar</div>
+      <div style="font-size:28px;font-weight:900;color:var(--warm-brown);" id="modalTotal">Bs. 0.00</div>
+    </div>
+    <div class="pago-options">
+      <button class="pago-btn" onclick="selectPago('efectivo',this)">
+        <span class="pago-icon">💵</span>
+        <div><div style="font-weight:700;">Efectivo</div><div style="font-size:12px;color:#888;font-weight:400;">Pago en mano</div></div>
+      </button>
+      <button class="pago-btn" onclick="selectPago('qr',this)">
+        <span class="pago-icon">📱</span>
+        <div><div style="font-weight:700;">QR / Transferencia</div><div style="font-size:12px;color:#888;font-weight:400;">Pago digital</div></div>
+      </button>
+      <button class="pago-btn" onclick="selectPago('pendiente',this)">
+        <span class="pago-icon">⏳</span>
+        <div><div style="font-weight:700;">Pago Pendiente</div><div style="font-size:12px;color:#888;font-weight:400;">Se cobra después</div></div>
+      </button>
+    </div>
+    <button class="btn-confirmar" id="btnConfirmar" onclick="confirmarVenta()" disabled>✓ Confirmar Venta</button>
+    <button class="btn-cancelar" onclick="cerrarModal()">Cancelar</button>
+  </div>
+</div>
+<div class="success-toast" id="toast">✅ ¡Venta registrada con éxito!</div>
+
+<script>
+let carrito = [];
+let pagoSeleccionado = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initShared();
+  document.getElementById('navbar-container').innerHTML = renderNavbar('productos');
+  document.head.insertAdjacentHTML('beforeend', `<style>${NAV_CSS}</style>`);
+  cargarClientes();
+  cargarProductos();
+});
+
+function toggleCartMobile(abrir) {
+  const cart = document.querySelector('.cart-panel');
+  if (abrir) { cart.classList.add('open'); } 
+  else { cart.classList.remove('open'); }
+}
+
+function cargarClientes() {
+  const clientes = JSON.parse(localStorage.getItem('df_clientes') || '[]');
+  const sel = document.getElementById('clienteSelect');
+  clientes.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.nombre;
+    sel.appendChild(opt);
+  });
+}
+
+function cargarProductos(filtro = 'Todos') {
+  const productos = JSON.parse(localStorage.getItem('df_productos') || '[]');
+  const categorias = ['Todos', ...new Set(productos.map(p => p.categoria))];
+  const filterBar = document.getElementById('filterBar');
+  filterBar.innerHTML = categorias.map(c => `
+    <button class="filter-btn ${c === filtro ? 'active' : ''}" onclick="cargarProductos('${c}')">${c}</button>
+  `).join('');
+  const filtrados = filtro === 'Todos' ? productos : productos.filter(p => p.categoria === filtro);
+  document.getElementById('productsGrid').innerHTML = filtrados.map(p => `
+    <div class="product-card" onclick="agregarAlCarrito(${p.id})">
+      <div class="product-emoji">${p.emoji}</div>
+      <div class="product-name">${p.nombre}</div>
+      <div class="product-cat">${p.categoria}</div>
+      <div class="product-price">Bs. ${p.precio.toFixed(2)}</div>
+      <div class="product-stock">Stock: ${p.stock}</div>
+    </div>
+  `).join('');
+}
+
+function agregarAlCarrito(id) {
+  const productos = JSON.parse(localStorage.getItem('df_productos') || '[]');
+  const prod = productos.find(p => p.id === id);
+  if (!prod) return;
+  const existing = carrito.find(c => c.id === id);
+  if (existing) { existing.cantidad++; }
+  else { carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, emoji: prod.emoji, cantidad: 1 }); }
+  renderCarrito();
+}
+
+function cambiarCantidad(id, delta) {
+  const item = carrito.find(c => c.id === id);
+  if (!item) return;
+  item.cantidad += delta;
+  if (item.cantidad <= 0) carrito = carrito.filter(c => c.id !== id);
+  renderCarrito();
+}
+
+function eliminarItem(id) { carrito = carrito.filter(c => c.id !== id); renderCarrito(); }
+function limpiarCarrito() { carrito = []; renderCarrito(); }
+
+function renderCarrito() {
+  const container = document.getElementById('cartItems');
+  const footer = document.getElementById('cartFooter');
+  if (carrito.length === 0) {
+    container.innerHTML = '<div class="cart-empty">🍞<br><br>El carrito está vacío<br><small>Haz clic en un producto para agregarlo</small></div>';
+    footer.style.display = 'none'; 
+    document.getElementById('mobileCartBadge').textContent = 0;
+    return;
+  }
+  const total = carrito.reduce((s,i) => s + i.precio * i.cantidad, 0);
+  container.innerHTML = carrito.map(item => `
+    <div class="cart-item">
+      <div class="cart-item-emoji">${item.emoji}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${item.nombre}</div>
+        <div class="cart-item-price">Bs. ${(item.precio * item.cantidad).toFixed(2)}</div>
+      </div>
+      <div class="qty-controls">
+        <button class="qty-btn" onclick="cambiarCantidad(${item.id},-1)">−</button>
+        <span class="qty-num">${item.cantidad}</span>
+        <button class="qty-btn" onclick="cambiarCantidad(${item.id},1)">+</button>
+      </div>
+      <button class="btn-remove" onclick="eliminarItem(${item.id})">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('cartTotal').textContent = `Bs. ${total.toFixed(2)}`;
+  footer.style.display = 'block';
+  document.getElementById('mobileCartBadge').textContent = carrito.reduce((s,i) => s + i.cantidad, 0);
+}
+
+function abrirModalPago() {
+  const total = carrito.reduce((s,i) => s + i.precio * i.cantidad, 0);
+  document.getElementById('modalTotal').textContent = `Bs. ${total.toFixed(2)}`;
+  pagoSeleccionado = null;
+  document.getElementById('btnConfirmar').disabled = true;
+  document.querySelectorAll('.pago-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('modalPago').classList.add('open');
+}
+
+function cerrarModal() { document.getElementById('modalPago').classList.remove('open'); }
+
+function selectPago(tipo, btn) {
+  pagoSeleccionado = tipo;
+  document.querySelectorAll('.pago-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('btnConfirmar').disabled = false;
+}
+
+function confirmarVenta() {
+  const clienteId = document.getElementById('clienteSelect').value;
+  const clientes = JSON.parse(localStorage.getItem('df_clientes') || '[]');
+  const cliente = clientes.find(c => c.id == clienteId);
+  const ventas = JSON.parse(localStorage.getItem('df_ventas') || '[]');
+  const total = carrito.reduce((s,i) => s + i.precio * i.cantidad, 0);
+  const nuevaVenta = {
+    id: Date.now(),
+    cliente_id: clienteId || null,
+    cliente_nombre: cliente ? cliente.nombre : 'Cliente Ocasional',
+    fecha: new Date().toISOString().split('T')[0],
+    items: carrito.map(i => ({producto: i.nombre, cantidad: i.cantidad, precio: i.precio})),
+    total: total,
+    pago: pagoSeleccionado,
+    estado: pagoSeleccionado === 'pendiente' ? 'pendiente' : 'pagado'
+  };
+  ventas.push(nuevaVenta);
+  localStorage.setItem('df_ventas', JSON.stringify(ventas));
+  cerrarModal();
+  limpiarCarrito();
+  toggleCartMobile(false);
+  document.getElementById('clienteSelect').value = '';
+  const toast = document.getElementById('toast');
+  toast.className = 'success-toast show';
+  setTimeout(() => toast.className = 'success-toast', 3000);
+}
+</script>
+</body>
+</html>

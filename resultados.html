@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estado de Resultados — Panadería Don Freddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FDF6E3;--warm-brown:#6B3A1F;--golden:#D4A017;--rust:#C0522B;--dark:#2C1810;--light-tan:#F5E6C8;--green:#27ae60;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--cream);color:var(--dark);padding-top:64px;}
+.content{padding:28px 32px;}
+.page-title{font-family:'Playfair Display',serif;font-size:30px;font-weight:900;margin-bottom:6px;}
+.month-selector{display:flex;align-items:center;gap:12px;margin-bottom:28px;flex-wrap:wrap;}
+.sel-btn{padding:8px 14px;border:2px solid var(--light-tan);border-radius:8px;background:white;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.sel-btn.active{background:var(--warm-brown);color:white;border-color:var(--warm-brown);}
+
+.grid-rep{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px;}
+.card-rep{background:white;border-radius:16px;padding:24px;box-shadow:0 4px 16px rgba(44,24,16,0.06);}
+.card-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:900;margin-bottom:20px;padding-bottom:10px;border-bottom:2px solid var(--cream);}
+
+.fin-row{display:flex;justify-content:space-between;padding:12px 0;font-size:14px;border-bottom:1px solid var(--cream);}
+.fin-row.total{font-weight:900;font-size:16px;border-top:2px solid var(--light-tan);border-bottom:none;color:var(--warm-brown);margin-top:8px;}
+
+/* Gráfico barras */
+.bar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.bar-label{font-size:11px;font-weight:700;color:#666;width:50px;flex-shrink:0;}
+.bar-track{flex:1;background:var(--cream);height:20px;border-radius:6px;overflow:hidden;}
+.bar-fill{height:100%;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:white;font-size:10px;font-weight:700;transition:width 0.4s ease;}
+
+.table-card{background:white;border-radius:16px;padding:12px;box-shadow:0 4px 16px rgba(44,24,16,0.06);overflow-x:auto;}
+table{width:100%;border-collapse:collapse;text-align:left;}
+th{padding:14px;font-size:12px;text-transform:uppercase;color:#888;border-bottom:2px solid var(--cream);}
+td{padding:14px;font-size:13px;border-bottom:1px solid var(--cream);}
+
+/* ================= RESPONSIVO MÓVIL ================= */
+@media (max-width: 850px) {
+  body { padding-top: 0; padding-bottom: 60px; }
+  .content { padding: 16px; }
+  .grid-rep { grid-template-columns: 1fr; gap: 16px; }
+  .month-selector { gap: 6px; }
+  .sel-btn { flex: 1; text-align: center; padding: 10px 4px; font-size: 11px; }
+  
+  /* Ajustar tabla de auditoría en pantallas chicas */
+  table { display: block; }
+  thead { display: none; }
+  tr { display: block; padding: 12px 0; border-bottom: 2px solid var(--cream); }
+  td { display: flex; justify-content: space-between; padding: 6px 0; border: none; }
+  td::before { content: attr(data-label); font-weight: 700; color: #888; }
+}
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<div id="navbar-container"></div>
+<div class="content page-content">
+  <div>
+    <h1 class="page-title">📊 Estado de Resultados</h1>
+    <p style="color:#888;font-size:14px;margin-bottom:20px;">Análisis financiero y balances comerciales</p>
+  </div>
+
+  <div class="month-selector" id="monthSelector"></div>
+
+  <div class="grid-rep">
+    <div class="card-rep">
+      <div class="card-title">📉 Balance de Utilidades</div>
+      <div class="fin-row"><span>(+) Ingresos por Ventas</span><strong style="color:var(--green);" id="rIngresos">Bs. 0.00</strong></div>
+      <div class="fin-row"><span>(–) Costo de Materia Prima (40%)</span><span style="color:#c0392b;" id="rCostos">Bs. 0.00</span></div>
+      <div class="fin-row"><span>(–) Gastos Operativos Fijos</span><span style="color:#c0392b;" id="rGastos">Bs. 350.00</span></div>
+      <div class="fin-row total"><span>(=) Utilidad Neta Bruta</span><span id="rUtilidad">Bs. 0.00</span></div>
+    </div>
+    
+    <div class="card-rep">
+      <div class="card-title">📈 Ventas diarias del Mes</div>
+      <div id="graficoBarras"></div>
+    </div>
+  </div>
+
+  <h2 style="font-family:'Playfair Display',serif;font-size:20px;margin-bottom:16px;">🔍 Auditoría Detallada de Transacciones</h2>
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Productos Adquiridos</th>
+          <th>Pago</th>
+          <th>Estado</th>
+          <th>Total Cobrado</th>
+        </tr>
+      </thead>
+      <tbody id="ventasDetalle"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+let mesActivo = new Date().getMonth() + 1;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initShared();
+  document.getElementById('navbar-container').innerHTML = renderNavbar('resultados');
+  document.head.insertAdjacentHTML('beforeend', `<style>${NAV_CSS}</style>`);
+  
+  renderMeses();
+  procesarFinanzas();
+});
+
+function renderMeses() {
+  const nombres = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const currentMonth = new Date().getMonth() + 1;
+  const container = document.getElementById('monthSelector');
+  
+  // Mostrar los últimos 4 meses de manera interactiva
+  let html = '';
+  for(let i = currentMonth - 3; i <= currentMonth; i++) {
+    if(i > 0) {
+      html += `<button class="sel-btn ${i === mesActivo ? 'active' : ''}" onclick="cambiarMes(${i})">${nombres[i-1]}</button>`;
+    }
+  }
+  container.innerHTML = html;
+}
+
+function cambiarMes(m) {
+  mesActivo = m;
+  renderMeses();
+  procesarFinanzas();
+}
+
+function procesarFinanzas() {
+  const ventas = JSON.parse(localStorage.getItem('df_ventas') || '[]');
+  const anio = new Date().getFullYear();
+  
+  // Filtrar ventas por el mes activo
+  const delMes = ventas.filter(v => {
+    const parts = v.fecha.split('-');
+    return parseInt(parts[0]) === anio && parseInt(parts[1]) === mesActivo;
+  });
+
+  const ingresos = delMes.reduce((sum, v) => sum + v.total, 0);
+  const costosMat = ingresos * 0.40;
+  const gastosFijos = ingresos > 0 ? 350.00 : 0.00;
+  const utilidad = ingresos - costosMat - gastosFijos;
+
+  document.getElementById('rIngresos').textContent = `Bs. ${ingresos.toFixed(2)}`;
+  document.getElementById('rCostos').textContent = `Bs. ${costosMat.toFixed(2)}`;
+  document.getElementById('rGastos').textContent = `Bs. ${gastosFijos.toFixed(2)}`;
+  document.getElementById('rUtilidad').textContent = `Bs. ${utilidad.toFixed(2)}`;
+
+  // Agrupación de ventas diarias para el gráfico
+  const diasMap = {};
+  delMes.forEach(v => {
+    const dia = parseInt(v.fecha.split('-')[2]);
+    diasMap[dia] = (diasMap[dia] || 0) + v.total;
+  });
+
+  const diasConVentas = Object.entries(diasMap).sort((a,b) => a[0] - b[0]);
+  const maxVenta = Math.max(...diasConVentas.map(d => d[1]), 1);
+
+  document.getElementById('graficoBarras').innerHTML = diasConVentas.length === 0
+    ? '<p style="color:#aaa;text-align:center;padding:24px;">Sin movimientos comerciales en el mes</p>'
+    : diasConVentas.map(([dia, total]) => `
+      <div class="bar-row">
+        <span class="bar-label">Día ${dia}</span>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${(total/maxVenta*100).toFixed(0)}%;background:linear-gradient(90deg,var(--warm-brown),var(--golden))">
+            ${total > maxVenta*0.15 ? `Bs. ${total.toFixed(0)}` : ''}
+          </div>
+        </div>
+        <span style="font-size:12px;font-weight:700;color:var(--warm-brown);flex-shrink:0;">Bs. ${total.toFixed(2)}</span>
+      </div>`).join('');
+
+  // Tabla detalle de transacciones de auditoría
+  document.getElementById('ventasDetalle').innerHTML = delMes.length === 0
+    ? '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:24px;">Sin ventas este mes</td></tr>'
+    : delMes.slice().reverse().map(v => `
+      <tr>
+        <td data-label="Fecha" style="color:#888;">${v.fecha}</td>
+        <td data-label="Cliente" style="font-weight:700;">${v.cliente_nombre}</td>
+        <td data-label="Productos">${v.items.map(i=>i.producto+' x'+i.cantidad).join(', ')}</td>
+        <td data-label="Pago">${v.pago==='efectivo'?'💵 Efectivo':v.pago==='qr'?'📱 QR':'⏳ —'}</td>
+        <td data-label="Estado"><span class="badge" style="background:${v.estado==='pagado'?'#d5f5e3':'#fef9e7'};color:${v.estado==='pagado'?'#1e8449':'#d68910'}">${v.estado.toUpperCase()}</span></td>
+        <td data-label="Total Cobrado" style="font-weight:700;color:var(--warm-brown);">Bs. ${v.total.toFixed(2)}</td>
+      </tr>`).join('');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panadería Don Freddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #FDF6E3;
+    --warm-brown: #6B3A1F;
+    --golden: #D4A017;
+    --rust: #C0522B;
+    --dark: #2C1810;
+    --light-tan: #F5E6C8;
+    --shadow: rgba(44,24,16,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--cream);
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  .bg-pattern {
+    position: fixed; inset: 0; z-index: 0;
+    background-image: 
+      radial-gradient(circle at 20% 20%, rgba(212,160,23,0.12) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(107,58,31,0.1) 0%, transparent 50%);
+  }
+  .login-container {
+    position: relative; z-index: 10;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    background: white;
+    width: 100%; max-width: 440px;
+    padding: 40px;
+    border-radius: 24px;
+    box-shadow: 0 12px 40px var(--shadow);
+    border: 2px solid var(--light-tan);
+    text-align: center;
+  }
+  .logo-icon { font-size: 56px; margin-bottom: 12px; }
+  .brand-title { font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 900; color: var(--dark); margin-bottom: 4px; }
+  .brand-sub { font-size: 13px; color: #888; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 32px; }
+  
+  .role-selector { display: flex; background: var(--cream); padding: 6px; border-radius: 12px; margin-bottom: 24px; border: 1px solid var(--light-tan); }
+  .role-btn { flex: 1; padding: 10px; border: none; background: transparent; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; color: #777; transition: all 0.2s; }
+  .role-btn.active { background: white; color: var(--warm-brown); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+  .form-group { text-align: left; margin-bottom: 20px; }
+  .form-label { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #666; margin-bottom: 6px; }
+  .form-input { width: 100%; padding: 14px; border: 2px solid var(--light-tan); border-radius: 12px; font-size: 14px; font-family: inherit; color: var(--dark); transition: border-color 0.2s; }
+  .form-input:focus { outline: none; border-color: var(--golden); }
+
+  .btn-login { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--warm-brown), var(--rust)); color: white; border: none; border-radius: 12px; font-size: 14px; font-weight: 700; letter-spacing: 1px; cursor: pointer; margin-top: 10px; box-shadow: 0 6px 20px rgba(107,58,31,0.25); transition: transform 0.2s; }
+  .btn-login:active { transform: scale(0.98); }
+  
+  .error-msg { display: none; margin-top: 16px; padding: 12px; background: #fdedec; color: #e74c3c; border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .demo-hint { margin-top: 32px; padding-top: 20px; border-top: 1px dashed var(--light-tan); font-size: 11px; color: #999; line-height: 1.6; text-align: left; }
+
+  /* ================= RESPONSIVO MÓVIL ================= */
+  @media (max-width: 480px) {
+    body { overflow-y: auto; }
+    .login-card { padding: 24px 20px; border-radius: 16px; }
+    .brand-title { font-size: 26px; }
+    .logo-icon { font-size: 46px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-pattern"></div>
+<div class="login-container">
+  <div class="login-card">
+    <div class="logo-icon">🍞</div>
+    <div class="brand-title">Don Freddy</div>
+    <div class="brand-sub">Sistema de Control</div>
+
+    <div class="role-selector">
+      <button class="role-btn active" onclick="selectRole('admin', this)">👑 Administrador</button>
+      <button class="role-btn" onclick="selectRole('ventas', this)">🧑‍💼 Personal Ventas</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Usuario</label>
+      <input type="text" class="form-input" id="usuario" placeholder="Ingrese su usuario" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Contraseña</label>
+      <input type="password" class="form-input" id="contrasena" placeholder="••••••••" />
+    </div>
+    <button class="btn-login" onclick="iniciarSesion()">INGRESAR AL SISTEMA</button>
+    <div class="error-msg" id="errorMsg">⚠️ Usuario o contraseña incorrectos</div>
+
+    <div class="demo-hint">
+      <strong>💡 Credenciales de prueba:</strong><br>
+      Administrador: <b>admin</b> / <b>admin123</b><br>
+      Ventas: <b>ventas</b> / <b>ventas123</b>
+    </div>
+  </div>
+</div>
+
+<script>
+  let rolSeleccionado = 'admin';
+  function selectRole(rol, el) {
+    rolSeleccionado = rol;
+    document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+  function iniciarSesion() {
+    const u = document.getElementById('usuario').value.trim();
+    const p = document.getElementById('contrasena').value.trim();
+    const err = document.getElementById('errorMsg');
+    const usuarios = {
+      admin: { pass: 'admin123', rol: 'admin' },
+      ventas: { pass: 'ventas123', rol: 'ventas' }
+    };
+    if (usuarios[u] && usuarios[u].pass === p && usuarios[u].rol === rolSeleccionado) {
+      localStorage.setItem('dfUser', JSON.stringify({ nombre: u === 'admin' ? 'Administrador' : 'Personal Ventas', rol: rolSeleccionado }));
+      window.location.href = 'dashboard.html';
+    } else {
+      err.style.display = 'block';
+    }
+  }
+</script>
+</body>
+</html>

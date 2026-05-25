@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clientes — Panadería Don Freddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FDF6E3;--warm-brown:#6B3A1F;--golden:#D4A017;--rust:#C0522B;--dark:#2C1810;--light-tan:#F5E6C8;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--cream);color:var(--dark);padding-top:64px;}
+.content{padding:28px 32px;}
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;}
+.page-title{font-family:'Playfair Display',serif;font-size:30px;font-weight:900;}
+.btn-primary{background:linear-gradient(135deg,var(--warm-brown),var(--rust));color:white;padding:12px 24px;border:none;border-radius:12px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 20px rgba(107,58,31,0.25);}
+
+.table-card{background:white;border-radius:16px;padding:12px;box-shadow:0 4px 20px rgba(44,24,16,0.06);overflow:hidden;}
+table{width:100%;border-collapse:collapse;text-align:left;}
+th{padding:16px;font-size:12px;font-weight:700;text-transform:uppercase;color:#888;border-bottom:2px solid var(--cream);}
+td{padding:16px;font-size:14px;border-bottom:1px solid var(--cream);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+
+.btn-action{background:none;border:none;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px;}
+.btn-edit:hover{background:#ebf5fb;color:#2980b9;}
+.btn-delete:hover{background:#fdedec;color:#e74c3c;}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:white;border-radius:20px;padding:28px;max-width:500px;width:90%;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0;}
+.form-group{display:flex;flex-direction:column;gap:6px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:12px;font-weight:700;color:#666;text-transform:uppercase;}
+input{padding:12px;border:2px solid var(--light-tan);border-radius:10px;font-family:inherit;font-size:14px;}
+input:focus{outline:none;border-color:var(--golden);}
+
+/* ================= RESPONSIVO MÓVIL ================= */
+@media (max-width: 768px) {
+  body { padding-top: 0; padding-bottom: 60px; }
+  .content { padding: 16px; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .btn-primary { width: 100%; text-align: center; }
+  .form-grid { grid-template-columns: 1fr; }
+  
+  /* Transformar la tabla en Tarjetas Móviles */
+  .table-card { background: transparent; box-shadow: none; padding: 0; }
+  table, landlords, thead, tbody, th, td, tr { display: block; }
+  thead { display: none; } /* Ocultar encabezados de tabla */
+  tr { background: white; margin-bottom: 12px; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+  td { border-bottom: none; padding: 6px 0; display: flex; justify-content: space-between; font-size: 13px; }
+  td:first-child { font-size: 16px; font-weight: bold; color: var(--warm-brown); border-bottom: 1px dashed var(--cream); padding-bottom: 8px; margin-bottom: 4px; display: block; }
+  td::before { content: attr(data-label); font-weight: 700; color: #888; text-transform: uppercase; font-size: 11px; }
+  td:first-child::before { display: none; }
+  td:last-child { border-top: 1px solid var(--cream); margin-top: 8px; padding-top: 8px; justify-content: flex-end; gap: 10px; }
+}
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<div id="navbar-container"></div>
+<div class="content page-content">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">👥 Gestión de Clientes</h1>
+      <p style="color:#888;font-size:14px;">Administración de clientes frecuentes</p>
+    </div>
+    <button class="btn-primary" onclick="abrirModal()">➕ Registrar Cliente</button>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr>
+          <th>Nombre Completo</th>
+          <th>C.I.</th>
+          <th>Teléfono</th>
+          <th>Dirección</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="clientesTabla"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCliente">
+  <div class="modal">
+    <h2 style="font-family:'Playfair Display',serif;" id="modalTitle">Nuevo Cliente</h2>
+    <input type="hidden" id="editId">
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Nombre Completo *</label>
+        <input type="text" id="fNombre" placeholder="Ej. Juan Pérez">
+      </div>
+      <div class="form-group">
+        <label>C.I. / Documento</label>
+        <input type="text" id="fCI" placeholder="Ej. 1234567">
+      </div>
+      <div class="form-group">
+        <label>Teléfono</label>
+        <input type="text" id="fTelefono" placeholder="Ej. 77712345">
+      </div>
+      <div class="form-group full">
+        <label>Email</label>
+        <input type="email" id="fEmail" placeholder="juan@gmail.com">
+      </div>
+      <div class="form-group full">
+        <label>Dirección</label>
+        <input type="text" id="fDireccion" placeholder="Ej. Av. Principal #123">
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:20px;">
+      <button class="btn-primary" style="flex:1;" onclick="guardarCliente()">✓ Guardar</button>
+      <button class="btn-primary" style="background:none;border:2px solid var(--light-tan);color:#888;box-shadow:none;flex:1;" onclick="cerrarModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initShared();
+  document.getElementById('navbar-container').innerHTML = renderNavbar('clientes');
+  document.head.insertAdjacentHTML('beforeend', `<style>${NAV_CSS}</style>`);
+  renderTabla();
+});
+
+function renderTabla() {
+  const clientes = JSON.parse(localStorage.getItem('df_clientes') || '[]');
+  const tbody = document.getElementById('clientesTabla');
+  if (clientes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:32px;">No hay clientes registrados</td></tr>';
+    return;
+  }
+  tbody.innerHTML = clientes.map(c => `
+    <tr>
+      <td>${c.nombre}</td>
+      <td data-label="C.I.">${c.ci || '—'}</td>
+      <td data-label="Teléfono">${c.telefono || '—'}</td>
+      <td data-label="Dirección">${c.direccion || '—'}</td>
+      <td>
+        <button class="btn-action btn-edit" onclick="editarCliente(${c.id})" title="Editar">✏️</button>
+        <button class="btn-action btn-delete" onclick="eliminarCliente(${c.id})" title="Eliminar">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function abrirModal(id = null) {
+  if (id) {
+    document.getElementById('modalTitle').textContent = '✏️ Editar Cliente';
+    document.getElementById('editId').value = id;
+    const c = JSON.parse(localStorage.getItem('df_clientes') || '[]').find(x => x.id == id);
+    if(c){
+      document.getElementById('fNombre').value = c.nombre;
+      document.getElementById('fCI').value = c.ci || '';
+      document.getElementById('fTelefono').value = c.telefono || '';
+      document.getElementById('fEmail').value = c.email || '';
+      document.getElementById('fDireccion').value = c.direccion || '';
+    }
+  } else {
+    document.getElementById('modalTitle').textContent = '👥 Nuevo Cliente';
+    document.getElementById('editId').value = '';
+    ['fNombre','fCI','fTelefono','fEmail','fDireccion'].forEach(id => document.getElementById(id).value = '');
+  }
+  document.getElementById('modalCliente').classList.add('open');
+}
+
+function cerrarModal() { document.getElementById('modalCliente').classList.remove('open'); }
+
+function guardarCliente() {
+  const nombre = document.getElementById('fNombre').value.trim();
+  if (!nombre) { alert('El nombre es obligatorio'); return; }
+  const clientes = JSON.parse(localStorage.getItem('df_clientes') || '[]');
+  const editId = document.getElementById('editId').value;
+  const data = {
+    nombre,
+    ci: document.getElementById('fCI').value.trim(),
+    telefono: document.getElementById('fTelefono').value.trim(),
+    email: document.getElementById('fEmail').value.trim(),
+    direccion: document.getElementById('fDireccion').value.trim(),
+  };
+  if (editId) {
+    const idx = clientes.findIndex(c => c.id == editId);
+    if (idx !== -1) clientes[idx] = { ...clientes[idx], ...data };
+  } else {
+    clientes.push({ id: Date.now(), ...data, fecha_registro: new Date().toISOString().split('T')[0] });
+  }
+  localStorage.setItem('df_clientes', JSON.stringify(clientes));
+  cerrarModal();
+  renderTabla();
+}
+
+function editarCliente(id) { abrirModal(id); }
+
+function eliminarCliente(id) {
+  if (!confirm('¿Eliminar este cliente?')) return;
+  const clientes = JSON.parse(localStorage.getItem('df_clientes') || '[]').filter(c => c.id != id);
+  localStorage.setItem('df_clientes', JSON.stringify(clientes));
+  renderTabla();
+}
+</script>
+</body>
+</html>

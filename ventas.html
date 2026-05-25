@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ventas del Día — Panadería Don Freddy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FDF6E3;--warm-brown:#6B3A1F;--golden:#D4A017;--rust:#C0522B;--dark:#2C1810;--light-tan:#F5E6C8;--green:#27ae60;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Nunito',sans-serif;background:var(--cream);color:var(--dark);padding-top:64px;}
+.content{padding:28px 32px;}
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;}
+.page-title{font-family:'Playfair Display',serif;font-size:30px;font-weight:900;}
+.date-filter{display:flex;align-items:center;gap:10px;}
+.date-input{padding:10px 14px;border:2px solid var(--light-tan);border-radius:10px;font-family:inherit;font-size:14px;background:white;}
+
+.ventas-list{display:flex;flex-direction:column;gap:16px;}
+.venta-card{background:white;border-radius:16px;padding:20px;box-shadow:0 4px 16px rgba(44,24,16,0.06);border:1px solid rgba(44,24,16,0.04);}
+.venta-header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:12px;border-bottom:1px dashed var(--light-tan);margin-bottom:12px;}
+.cliente-name{font-weight:700;font-size:16px;color:var(--dark);}
+.venta-date{font-size:12px;color:#888;margin-top:2px;}
+.badges{display:flex;gap:6px;}
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge-pagado{background:#d5f5e3;color:#1e8449;}
+.badge-pendiente{background:#fef9e7;color:#d68910;}
+.badge-efectivo{background:#e8f8f5;color:#117a65;}
+.badge-qr{background:#eaf2f8;color:#2471a3;}
+
+.venta-items{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+.item-tag{background:var(--cream);padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;}
+.venta-footer{display:flex;justify-content:space-between;align-items:center;}
+.venta-total{font-size:22px;font-weight:900;color:var(--warm-brown);}
+
+.btn-cobrar{background:#27ae60;color:white;border:none;padding:10px 16px;border-radius:8px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;}
+.btn-anular{background:none;border:1px solid #e74c3c;color:#e74c3c;padding:10px 14px;border-radius:8px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;}
+.btn-anular:hover{background:#fdedec;}
+
+/* ================= RESPONSIVO MÓVIL ================= */
+@media (max-width: 768px) {
+  body { padding-top: 0; padding-bottom: 60px; }
+  .content { padding: 16px; }
+  .page-header { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .date-filter { width: 100%; }
+  .date-input { flex: 1; width: 100%; text-align: center; }
+  .venta-header { flex-direction: column; gap: 10px; }
+  .badges { margin-top: 4px; }
+  .venta-footer { flex-direction: column; align-items: flex-start; gap: 14px; width: 100%; }
+  .venta-footer div { width: 100%; }
+}
+</style>
+<script src="shared.js"></script>
+</head>
+<body>
+<div id="navbar-container"></div>
+<div class="content page-content">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">📋 Registro de Ventas</h1>
+      <p style="color:#888;font-size:14px;">Historial de pedidos y facturación</p>
+    </div>
+    <div class="date-filter">
+      <span style="font-size:13px;font-weight:700;color:#666;">Filtrar:</span>
+      <input type="date" class="date-input" id="filtroFecha">
+    </div>
+  </div>
+
+  <div class="ventas-list" id="ventasContainer"></div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  initShared();
+  document.getElementById('navbar-container').innerHTML = renderNavbar('ventas');
+  document.head.insertAdjacentHTML('beforeend', `<style>${NAV_CSS}</style>`);
+  
+  const hoyStr = new Date().toISOString().split('T')[0];
+  const inputF = document.getElementById('filtroFecha');
+  inputF.value = hoyStr;
+  inputF.addEventListener('change', renderVentas);
+  
+  renderVentas();
+});
+
+function renderVentas() {
+  const fecha = document.getElementById('filtroFecha').value;
+  const ventas = JSON.parse(localStorage.getItem('df_ventas') || '[]');
+  const filtradas = ventas.filter(v => v.fecha === fecha);
+  const container = document.getElementById('ventasContainer');
+
+  if (filtradas.length === 0) {
+    container.innerHTML = '<div style="background:white;border-radius:16px;padding:48px;text-align:center;color:#aaa;">No hay ventas registradas en esta fecha</div>';
+    return;
+  }
+
+  container.innerHTML = filtradas.slice().reverse().map(v => `
+    <div class="venta-card">
+      <div class="venta-header">
+        <div>
+          <div class="cliente-name">👤 ${v.cliente_nombre}</div>
+          <div class="venta-date">ID Pedido: #${v.id} | Fecha: ${v.fecha}</div>
+        </div>
+        <div class="badges">
+          <span class="badge badge-${v.estado}">${v.estado === 'pagado' ? '✓ Pagado' : '⏳ Pendiente'}</span>
+          ${v.pago !== 'pendiente' ? `<span class="badge badge-${v.pago}">${v.pago === 'efectivo' ? '💵 Efectivo' : '📱 QR'}</span>` : ''}
+        </div>
+      </div>
+      <div class="venta-items">
+        ${v.items.map(i => `<span class="item-tag">${i.producto} x${i.cantidad}</span>`).join('')}
+      </div>
+      <div class="venta-footer">
+        <div class="venta-total">Bs. ${v.total.toFixed(2)}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          ${v.estado === 'pendiente' ? `<button class="btn-cobrar" onclick="marcarCobrado(${v.id})">💰 Registrar Cobro</button>` : ''}
+          <button class="btn-anular" onclick="anularVenta(${v.id})">🗑️ Anular</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function marcarCobrado(id) {
+  const ventas = JSON.parse(localStorage.getItem('df_ventas') || '[]');
+  const v = ventas.find(x => x.id === id);
+  if (v) {
+    const metodo = prompt('¿Cómo se realizó el cobro? Escribe: efectivo o qr', 'efectivo');
+    if (metodo && ['efectivo','qr'].includes(metodo.toLowerCase())) {
+      v.estado = 'pagado';
+      v.pago = metodo.toLowerCase();
+      localStorage.setItem('df_ventas', JSON.stringify(ventas));
+      renderVentas();
+    } else if (metodo) {
+      alert('Método inválido. Escribe "efectivo" o "qr"');
+    }
+  }
+}
+
+function anularVenta(id) {
+  if (confirm('¿Seguro que deseas anular este pedido por completo?')) {
+    const ventas = JSON.parse(localStorage.getItem('df_ventas') || '[]').filter(x => x.id !== id);
+    localStorage.setItem('df_ventas', JSON.stringify(ventas));
+    renderVentas();
+  }
+}
+</script>
+</body>
+</html>
